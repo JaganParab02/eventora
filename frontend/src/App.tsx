@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from 'react'
 import {BrowserRouter,Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate} from 'react-router-dom'
 import {ApiContext,ApiError,request,type Session,type RequestApi} from './api'
 import {Auth} from './Auth'
+import {Discovery} from './Discovery'
 
 function Shell(){
   const [session,setSession]=useState<Session|null>(null)
@@ -26,7 +27,7 @@ function Shell(){
     {session.user.role==='admin'&&<NavLink to="/admin">Manage events</NavLink>}</nav>
     <button className="quiet" onClick={()=>{setSession(null);navigate('/login')}}>Sign out</button></header>
     <main className="workspace"><Routes>
-      <Route path="/events" element={<h1>Discover events</h1>}/>
+      <Route path="/events" element={<Discovery/>}/>
       <Route path="/bookings" element={<h1>My bookings</h1>}/>
       <Route path="/admin/*" element={<h1>Manage events</h1>}/>
       {['/','/login','/register'].map(path=><Route key={path} path={path} element={<Navigate to="/events" replace/>}/>)}
