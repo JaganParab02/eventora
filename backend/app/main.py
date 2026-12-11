@@ -6,9 +6,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.auth import router as auth_router
+from app.events import router as event_router
 
 app = FastAPI(title="Eventora")
 app.include_router(auth_router)
+app.include_router(event_router)
 
 
 @app.exception_handler(RequestValidationError)
