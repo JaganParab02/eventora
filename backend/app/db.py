@@ -14,6 +14,8 @@ def database_url(*, testing=False):
     key = "TEST_DB_PASSWORD" if testing else "DEV_DB_PASSWORD"
     if not settings.get(key):
         raise ValueError(f"Missing {key}")
+    if testing and settings[key] == settings.get("DEV_DB_PASSWORD"):
+        raise ValueError("Development and test credentials must be distinct")
     return URL.create(
         "postgresql+psycopg",
         username="eventora_test" if testing else "eventora_dev",
