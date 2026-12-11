@@ -4,6 +4,7 @@ import {ApiContext,ApiError,request,type Session,type RequestApi} from './api'
 import {Auth} from './Auth'
 import {Discovery} from './Discovery'
 import {History} from './History'
+import {Manage,EditEvent,EventForm} from './Admin'
 
 function Shell(){
   const [session,setSession]=useState<Session|null>(null)
@@ -29,7 +30,10 @@ function Shell(){
     <main className="workspace"><Routes>
       <Route path="/events" element={<Discovery/>}/>
       <Route path="/bookings" element={<History/>}/>
-      <Route path="/admin/*" element={<h1>Manage events</h1>}/>
+      <Route path="/admin" element={<Navigate to="/admin/events" replace/>}/>
+      <Route path="/admin/events" element={<Manage/>}/>
+      <Route path="/admin/events/new" element={<EventForm/>}/>
+      <Route path="/admin/events/:id/edit" element={<EditEvent/>}/>
       {['/','/login','/register'].map(path=><Route key={path} path={path} element={<Navigate to="/events" replace/>}/>)}
       <Route path="*" element={<><h1>Page not found</h1><Link to="/events">Browse events</Link></>}/>
     </Routes></main></ApiContext.Provider>
