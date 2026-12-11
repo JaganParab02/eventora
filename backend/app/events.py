@@ -3,9 +3,9 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_serializer, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.auth import Admin, DB, Input, Label, Member, commit_unique
 from app.models import Booking, Event
@@ -98,6 +98,40 @@ def create(data: CreateEvent, db: DB, admin: Admin):
 @router.get("", response_model=list[EventView])
 def list_events(db: DB, member: Member):
     return db.scalars(upcoming()).all()
+
+
+class Filters(Input):
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
+    min_price: Price | None = None
+    max_price: Price | None = None
+
+    @model_validator(mode="after")
+    def ordered_ranges(self):
+        for low, high in [(self.date_from, self.date_to), (self.min_price, self.max_price)]:
+            if low is not None and high is not None and low > high:
+                raise ValueError("Lower bound exceeds upper bound")
+        return self
+
+
+@router.get("/search", response_model=list[EventView])
+def search(filters: Annotated[Filters, Query()], db: DB, member: Member):
+    query = upcoming()
+    for column, value in [(Event.name, filters.name), (Event.venue, filters.venue)]:
+        if value:
+            query = query.where(column.icontains(value, autoescape=True))
+    if filters.category:
+        query = query.where(func.lower(Event.category) == filters.category.lower())
+    for column, lower, upper in [(Event.starts_at, filters.date_from, filters.date_to),
+                                 (Event.ticket_price, filters.min_price, filters.max_price)]:
+        if lower is not None:
+            query = query.where(column >= lower)
+        if upper is not None:
+            query = query.where(column <= upper)
+    return db.scalars(query).all()
 
 
 @router.put("/{event_id}", response_model=EventView)
