@@ -2,9 +2,10 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 
 from app import events
 from app.auth import DB, Input, Member
@@ -90,3 +91,12 @@ def cancel_reservation(db, booking_id, user_id):
 @router.post("/bookings/{booking_id}/cancel", response_model=BookingView)
 def cancel(booking_id: UUID, db: DB, member: Member):
     return cancel_reservation(db, booking_id, member.id)
+
+
+@router.get("/bookings/me", response_model=list[BookingView])
+def history(request: Request, db: DB, member: Member):
+    if request.query_params:
+        raise HTTPException(422, "Booking history accepts no query parameters")
+    query = (select(Booking).options(joinedload(Booking.event))
+             .where(Booking.user_id == member.id).order_by(Booking.booked_at.desc(), Booking.id.desc()))
+    return [BookingView.from_booking(b) for b in db.scalars(query)]
