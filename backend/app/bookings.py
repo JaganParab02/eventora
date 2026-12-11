@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from app import events
 from app.auth import DB, Input, Member
@@ -62,3 +63,30 @@ def reserve(db, event_id, user_id, count):
 @router.post("/events/{event_id}/book", status_code=201, response_model=BookingView)
 def book(event_id: UUID, data: Tickets, db: DB, member: Member):
     return reserve(db, event_id, member.id, data.tickets)
+
+
+def cancel_reservation(db, booking_id, user_id):
+    event_id = db.scalar(select(Booking.event_id).where(Booking.id == booking_id))
+    if event_id is None:
+        raise HTTPException(404, "Booking not found")
+    event = locked_event(db, event_id)
+    booking = db.scalar(select(Booking).where(Booking.id == booking_id).with_for_update())
+    if booking.user_id != user_id:
+        raise HTTPException(403, "Booking belongs to another user")
+    if booking.status != "confirmed":
+        raise HTTPException(409, "Booking already cancelled")
+    timestamp = events.now()
+    if event.starts_at <= timestamp:
+        raise HTTPException(409, "Event has started")
+    if event.seats_available + booking.ticket_count > events.MAX_SEATS:
+        raise HTTPException(409, "Seat limit exceeded")
+    event.seats_available += booking.ticket_count
+    db.flush()
+    booking.status = "cancelled"
+    booking.cancelled_at = timestamp
+    return persist_booking(db, booking)
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingView)
+def cancel(booking_id: UUID, db: DB, member: Member):
+    return cancel_reservation(db, booking_id, member.id)
