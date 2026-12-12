@@ -39,3 +39,27 @@ def test_competing_bookings(client, db):
     assert sorted(r.status_code for r in results) == [201,409]
     winner = next(r.json()["ticket_count"] for r in results if r.status_code == 201)
     assert state(db,url) == (5-winner,1)
+
+
+def test_event_start_rechecked_after_row_lock(client, db, monkeypatch):
+    from datetime import timedelta
+    from sqlalchemy import event as sql_event
+    from app import events
+
+    starts = NOW + timedelta(hours=1)
+    url, _, member = setup_event(client, db, starts_at=starts.isoformat())
+    clock = [NOW]
+    monkeypatch.setattr(events, "now", lambda: clock[0])
+
+    def advance_on_acquisition(conn, cursor, statement, params, context, many):
+        if "FROM events" in statement and "FOR UPDATE" in statement:
+            clock[0] = starts
+
+    sql_event.listen(db, "after_cursor_execute", advance_on_acquisition)
+    try:
+        result = client.post(url + "/book", headers=member, json={"tickets": 1})
+    finally:
+        sql_event.remove(db, "after_cursor_execute", advance_on_acquisition)
+    assert clock[0] == starts
+    assert result.status_code == 409
+    assert state(db, url) == (5, 0)

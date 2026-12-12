@@ -119,11 +119,18 @@ def test_booking_and_admin_journeys(browser_site, width):
         admin.get_by_role("button", name="Delete event").click()
         expect(admin.get_by_text("Event has confirmed bookings")).to_be_visible()
         user.get_by_role("link", name="My bookings").click()
+        expect(user.get_by_text("25.00", exact=True)).to_be_visible()
+        if os.environ.get("EVENTORA_CAPTURE_SCREENSHOTS") == "1":
+            directory = ROOT / "docs" / "screenshots"
+            directory.mkdir(parents=True, exist_ok=True)
+            user.screenshot(path=directory / f"bookings-{width}.png", full_page=True)
         user.get_by_role("button", name="Cancel booking").click()
         user.get_by_role("button", name="Confirm cancellation").click()
         expect(user.get_by_text("cancelled", exact=True)).to_be_visible()
         user.get_by_role("link", name="Discover").click()
         expect(user.get_by_text("4 available", exact=False)).to_be_visible()
+        if os.environ.get("EVENTORA_CAPTURE_SCREENSHOTS") == "1":
+            user.screenshot(path=directory / f"discovery-{width}.png", full_page=True)
         for page in (admin, user):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         admin.get_by_role("button", name="Delete", exact=True).click()
