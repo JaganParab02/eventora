@@ -28,7 +28,7 @@ The project addresses a deceptively simple problem: how to let multiple people r
 
 A REST API backed by PostgreSQL supports the React and TypeScript frontend. Development is organized around small, test-first changes and explicit business rules.
 
-> **Development status:** Phases 1–3 (initialization, database and backend) are implemented. The React application currently contains an initial scaffold; functional customer and administrator interfaces, final test report, screenshots and deployment are pending. Documentation reflects the repository inspected at commit `8f55036`.
+> **Development status:** The customer and administrator flows have passed local verification against PostgreSQL. Publication, hosted CI and owner submission remain pending.
 
 ## Features
 
@@ -42,8 +42,8 @@ A REST API backed by PostgreSQL supports the React and TypeScript frontend. Deve
 | Booking price snapshots and private booking history | Backend implemented |
 | Owner-only cancellation and one-time seat restoration | Backend implemented |
 | Administrator seat additions | Backend implemented |
-| Responsive event discovery, booking and admin interfaces | Planned — Phase 4 |
-| Final end-to-end verification and deployment | Planned — Phase 5 |
+| Responsive event discovery, booking and admin interfaces | Implemented locally in Phase 4 |
+| End-to-end verification | Passed locally at desktop and phone widths |
 
 ### Business rules
 
@@ -72,7 +72,7 @@ flowchart TD
     MIG["Alembic migrations"] --> PG
 ```
 
-The backend uses focused route modules, Pydantic validation, SQLAlchemy models and a shared database session dependency. PostgreSQL is the authoritative source of inventory and bookings. The frontend in this diagram represents the target architecture; functional screens are not yet implemented.
+The React pages use the shared fetch client to call FastAPI. The backend uses Pydantic validation and a request-scoped SQLAlchemy session. PostgreSQL is the authoritative source of inventory and bookings.
 
 ### Data model
 
@@ -148,7 +148,7 @@ eventora/
 │   ├── requirements.txt
 │   └── requirements-dev.txt
 ├── frontend/
-│   ├── src/               # React application scaffold
+│   ├── src/               # React routes, forms and API client
 │   ├── package.json
 │   └── vite.config.ts
 ├── scripts/
@@ -163,7 +163,7 @@ eventora/
 ### Prerequisites
 
 - Git
-- Python 3.12 or newer recommended
+- Python 3.11 (verified with 3.11.9)
 - Node.js 22.12+ (or a compatible newer LTS) and npm
 - Docker Engine / Docker Desktop with Docker Compose v2
 
@@ -232,7 +232,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
-On macOS or Linux, copy `.env.example` to `.env` only if the latter does not already exist. Open **http://localhost:5173**. The current UI is a scaffold; use Swagger UI to exercise the backend until the functional frontend is ready.
+On macOS or Linux, copy `.env.example` to `.env` only if the latter does not already exist. Open **http://localhost:5173** and create an account to discover events or view bookings. Sign in with a CLI-provisioned administrator account to manage upcoming events. The browser keeps the access token in memory. Refreshing the page requires signing in again and returns you to the requested route.
 
 ## API reference
 
@@ -321,23 +321,34 @@ npm run build
 
 ### Test report
 
-Backend and frontend test files are present. Earlier GREEN commit descriptions report focused and regression verification by Codex. A fresh full-suite run, measured pass counts and coverage are still required before submission; this README does not claim unverified results.
+See the [verification report](docs/TEST_REPORT.md) for measured results and the [requirements matrix](docs/REQUIREMENTS.md) for the corresponding tests. The opt-in browser suite starts Vite and FastAPI and uses a fresh schema in the disposable database. From the root, with the backend virtual environment activated and frontend packages installed, run:
+
+```powershell
+python -m pip install -r backend/requirements-browser.txt
+python -m playwright install chromium
+python -m pytest -q backend/tests/browser_journeys.py
+```
 
 ## Development roadmap
 
 - [x] Phase 1 — Initialize the project and testing environment
 - [x] Phase 2 — Persistent PostgreSQL database and migrations
 - [x] Phase 3 — Backend API and business rules
-- [ ] Phase 4 — Responsive user and administrator interfaces
-- [ ] Phase 5 — Final testing, documentation and optional deployment
+- [x] Phase 4 — Responsive user and administrator interfaces (verified in the local checkout)
+- [x] Phase 5 — Local verification and documentation
+- [ ] Owner review, AI history, publication, hosted checks and submission
 
 ### Screenshots and live demo
 
-Final application screenshots and a deployed link will be added after the functional frontend is implemented and verified.
+![Desktop event discovery after cancellation restored four seats](docs/screenshots/discovery-1280.png)
+
+![Booking history with the stored ticket total](docs/screenshots/bookings-1280.png)
+
+The browser suite also captured [phone discovery](docs/screenshots/discovery-390.png) and [phone booking history](docs/screenshots/bookings-390.png) with synthetic data.
 
 ### Current limitations
 
-The browser application is not yet feature-complete. Database connection settings currently target local Compose services, so hosted deployment requires configuration changes and verification. Final production hardening, CI and end-to-end results are not yet documented.
+Admin management lists upcoming events. Session tokens are held in memory, so a page reload requires signing in again. Database configuration targets local Compose services. Hosted deployment is deferred.
 
 ## My AI Usage
 
@@ -348,9 +359,23 @@ AI assistance is explicitly permitted and encouraged in this kata. This project 
 | ChatGPT | Requirements analysis, architecture planning, database and API design discussions, phased Codex instructions and README documentation. |
 | OpenAI Codex | Primary implementation assistance: project setup, migrations, API behavior, test writing, debugging and verification as recorded in the Git history. |
 
-The development approach is to use AI to accelerate repetitive implementation and expose edge cases, while keeping requirements, security decisions, transaction behavior and verification visible for review. AI-generated suggestions are not evidence of correctness by themselves; actual test execution and review remain essential. The project owner should add a personal reflection on the final development experience before submission.
+### My reflection
 
-AI-assisted commits include co-author trailers, for example:
+I used ChatGPT to understand the assessment requirements, plan the architecture, design the database, and divide the project into structured development phases.
+
+I used Codex as my primary development tool to assist with implementation, test case generation, debugging, refactoring, documentation, and maintaining the Red-Green-Refactor development workflow.
+
+I made decisions regarding the technology stack, project structure, and overall development approach.
+
+This project gave me an opportunity to explore test-driven development, database transactions, concurrency handling, and role-based authentication.
+
+AI helped me accelerate development and identify potential edge cases. However, I recognize that AI-generated code is not always correct and that understanding, reviewing, and testing the implementation remain important responsibilities of a developer.
+
+My biggest takeaway is that AI can improve development productivity, but it cannot replace engineering judgment, problem-solving, and accountability.
+
+The original README commit `4416b02` lacks an AI co-author trailer. ChatGPT helped draft that README. The original commit is preserved in the history.
+
+Example of the attribution used on Codex-assisted commits:
 
 ```text
 Co-authored-by: Codex <AI@users.noreply.github.com>
