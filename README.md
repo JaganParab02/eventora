@@ -384,7 +384,7 @@ Example of the attribution used on Codex-assisted commits:
 Co-authored-by: Codex <AI@users.noreply.github.com>
 ```
 
-The assessment also requires the complete, original AI conversation history for every assessment-related session in a root `prompts/` directory or as public share links. These histories have not yet been published in the repository. Preserve the original exported format and redact only permitted sensitive details before submission.
+The assessment requires the complete, original conversation history for each AI session. The owner supplied a share link for the Codex implementation conversation. The original ChatGPT planning and README conversations remain pending. [AI conversation index](prompts/README.md)
 
 A short account of Codex’s implementation decisions and verification is available separately. [Codex work summary](docs/CODEX_SUMMARY.md)
 
