@@ -28,7 +28,7 @@ The project addresses a deceptively simple problem: how to let multiple people r
 
 A REST API backed by PostgreSQL supports the React and TypeScript frontend. Development is organized around small, test-first changes and explicit business rules.
 
-> **Development status:** The customer and administrator flows have passed local verification against PostgreSQL. Publication, hosted CI and owner submission remain pending.
+> **Development status:** Eventora is public, and the customer and administrator flows passed verification against PostgreSQL. Original AI histories, owner review and submission remain pending. [Successful GitHub Actions run for `8cba2434`](https://github.com/JaganParab02/eventora/actions/runs/48977688826)
 
 ## Features
 
@@ -321,7 +321,9 @@ npm run build
 
 ### Test report
 
-See the [verification report](docs/TEST_REPORT.md) for measured results and the [requirements matrix](docs/REQUIREMENTS.md) for the corresponding tests. The opt-in browser suite starts Vite and FastAPI and uses a fresh schema in the disposable database. From the root, with the backend virtual environment activated and frontend packages installed, run:
+The local suites passed 45 backend tests with 97% statement coverage and 14 frontend tests. GitHub Actions separately passed migrations, backend and frontend checks, and the Chromium browser journeys at commit `8cba2434`. [Verification report](docs/TEST_REPORT.md) · [Requirements matrix](docs/REQUIREMENTS.md) · [Hosted CI run](https://github.com/JaganParab02/eventora/actions/runs/48977688826)
+
+The opt-in browser suite starts Vite and FastAPI and uses a fresh schema in the disposable database. From the root, with the backend virtual environment activated and frontend packages installed, run:
 
 ```powershell
 python -m pip install -r backend/requirements-browser.txt
@@ -336,7 +338,8 @@ python -m pytest -q backend/tests/browser_journeys.py
 - [x] Phase 3 — Backend API and business rules
 - [x] Phase 4 — Responsive user and administrator interfaces (verified in the local checkout)
 - [x] Phase 5 — Local verification and documentation
-- [ ] Owner review, AI history, publication, hosted checks and submission
+- [x] Public repository and hosted verification
+- [ ] Original AI histories, owner review and submission
 
 ### Screenshots and live demo
 
